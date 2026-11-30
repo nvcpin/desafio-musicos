@@ -189,7 +189,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
   <footer><p><a href="painel-semana-2.html">Painel da professora</a></p></footer>
 </div>
 <script src="config.js"></script>
-<script>const students=['Elisa Pinheiro','Rebeca Cassiano','Amós de Carvalho','Salomão Christopher','Samuel Christhian','Arianny','Judah Ibrahim','Bianca Borel','Maitê Modesto','Gabriel Pereira','Victor Hemannel','Isabela Cassiano'];
+<script>const students=['Elisa Pinheiro','Rebeca Cassiano','Amós de Carvalho','Salomão Christopher','Samuel Christhian','Arianny','Judah Ibrahim','Bianca Borel','Maitê Modesto','Gabriel Pereira','Victor Hemannuel','Isabela Cassiano'];
 const dates=['Seg 30/11','Ter 01/12','Qua 02/12','Qui 03/12','Sex 04/12','Sáb 05/12'];
 const instruments=['Teclado','Teclado','Teclado','Teclado','Violão','Violão','Guitarra','Flauta doce','Flauta doce','Bateria','Bateria','Bateria'];
 const firstWeekStars=[5, 5, 5, 5, 3, 5, 5, 5, 0, 4, 2, 5];
@@ -313,7 +313,7 @@ async function init(){
  label.textContent='Carregando o desafio…';
  try{
   state=await call();
-  const index=students.indexOf(state.nome);
+  const index=students.indexOf(state.nome === 'Victor Hemannel' ? 'Victor Hemannuel' : state.nome);
   if(index<0)throw Error('Aluno não disponível.');
   select.value=String(index);
   day=Math.max(0,Math.min(4,Number(state.hoje.slice(-2))-1));
