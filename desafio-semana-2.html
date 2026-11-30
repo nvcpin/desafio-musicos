@@ -252,7 +252,7 @@ function renderProgress(entries){
   button.type='button';button.className='btn sec day';
   button.textContent=(entries[i]?'★ ':'☆ ')+label;
   button.setAttribute('aria-pressed',String(i===day));
-  button.onclick=()=>{day=i;render()};
+  button.onclick=async()=>{day=i;render();if(state.teste){try{const next=await call('inicio',{p_dia:isoDay(i)});if(day===i)showNote(next.recado)}catch(e){status.textContent=e.message}}};
   return button;
  }));
  const earned=entries.filter(Boolean).length;
@@ -265,7 +265,7 @@ async function render(){
  child.hidden=select.value==='';
  if(child.hidden)return;
  const i=pupil();
- document.querySelector('#who').textContent=students[i]+' · '+instruments[i];
+ document.querySelector('#who').textContent=(state.teste?state.nome:students[i])+' · '+instruments[i];
  document.querySelector('#mission').textContent=missions[i][day+1];
  const track=referenceTracks[trackByPupil[i]];
  document.querySelector('#ref-title').textContent=track.title;
@@ -274,9 +274,10 @@ async function render(){
  const entries=schedule.map((_,d)=>state.dias_concluidos.includes(isoDay(d)));
  renderProgress(entries);
  const now=new Date().toLocaleString('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'});
- record.disabled=entries[day]||isoDay(day)!==state.hoje||Number(now)>=22;
+ record.disabled=entries[day]||(!state.teste&&(isoDay(day)!==state.hoje||Number(now)>=22));
  document.querySelector('#claim-label').textContent=entries[day]?'Estrela conquistada!':'Conquistar a estrela do dia';
- if(isoDay(day)!==state.hoje)status.textContent='A gravação é liberada no próprio dia.';
+ if(state.teste)status.textContent='Modo de teste · escolha qualquer dia acima.';
+ else if(isoDay(day)!==state.hoje)status.textContent='A gravação é liberada no próprio dia.';
  else if(Number(now)>=22&&!entries[day])status.textContent='O prazo de hoje terminou às 22h.';
 }
 const isoDay=i=>'2026-12-0'+(i+1);
@@ -307,23 +308,26 @@ document.querySelector('#ask').onsubmit=async e=>{
  try{state=await call('enviar_duvida',{p_pergunta:field.value.trim()});field.value='';showQuestions();msg.textContent='Dúvida enviada!'}
  catch(e){msg.textContent=e.message}finally{button.disabled=false}
 };
+function showNote(note){
+  if(note){
+   const seen='recado:'+link+':'+note.dia+':'+note.texto;
+   let read=false;try{read=localStorage.getItem(seen)==='1'}catch{}
+   if(!read){const dialog=document.querySelector('#note');document.querySelector('#note-text').textContent=note.texto;
+    dialog.addEventListener('close',()=>{try{localStorage.setItem(seen,'1')}catch{}},{once:true});dialog.showModal()}
+  }
+}
 async function init(){
  const label=document.querySelector('#access-status');
  if(!link){label.textContent='Abra o link individual que a professora enviou.';return}
  label.textContent='Carregando o desafio…';
  try{
   state=await call();
-  const index=students.indexOf(state.nome === 'Victor Hemannel' ? 'Victor Hemannuel' : state.nome);
+  const index=state.teste?0:students.indexOf(state.nome === 'Victor Hemannel' ? 'Victor Hemannuel' : state.nome);
   if(index<0)throw Error('Aluno não disponível.');
   select.value=String(index);
   day=Math.max(0,Math.min(4,Number(state.hoje.slice(-2))-1));
   label.textContent='';render();
-  if(state.recado){
-   const seen='recado:'+link+':'+state.recado.dia+':'+state.recado.texto;
-   let read=false;try{read=localStorage.getItem(seen)==='1'}catch{}
-   if(!read){const dialog=document.querySelector('#note');document.querySelector('#note-text').textContent=state.recado.texto;
-    dialog.addEventListener('close',()=>{try{localStorage.setItem(seen,'1')}catch{}},{once:true});dialog.showModal()}
-  }
+  showNote(state.recado);
  }catch(e){label.textContent=e.message||'Não foi possível abrir o desafio.'}
 }
 record.onclick=async()=>{
