@@ -172,7 +172,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
     <div class="info"><div class="ic">🎶</div><div><b>APRESENTAÇÃO: DOMINGO, 06/12, ÀS 9H</b></div></div>
   </section>
 
-  <div class="aviso"><div class="ic">🎙️</div><div>Grave um trecho do ensaio de <b>30 segundos a 1 minuto</b>. Envie o áudio até as <b>22h, horário de Brasília</b>.</div></div>
+  <div class="aviso"><div class="ic">🎙️</div><div>Grave um trecho do ensaio de <b>30 segundos a 1 minuto e 30 segundos</b>. Envie o áudio até as <b>22h, horário de Brasília</b>.</div></div>
 
   <section class="card" aria-labelledby="h-escolha">
     <h2 id="h-escolha">Seu desafio</h2>
@@ -408,7 +408,7 @@ record.onclick=async()=>{
   stop.hidden=false;stop.disabled=true;
   const timer=setInterval(()=>{
    const elapsed=Math.floor((performance.now()-start)/1000);
-   if(token!==revision||elapsed>=60){recorder.stop();return}
+   if(token!==revision||elapsed>=90){recorder.stop();return}
    status.textContent='Gravando · '+elapsed+' s';
    stop.disabled=elapsed<30;
   },100);
@@ -423,8 +423,8 @@ record.onclick=async()=>{
    try{
     const duration=await recordedDuration(recording);
     if(token!==revision)return;
-    if(!Number.isFinite(duration)||duration<29.5||duration>61)throw Error();
-    seconds=Math.min(60,Math.max(30,Math.round(duration)));
+    if(!Number.isFinite(duration)||duration<29.5||duration>91)throw Error();
+    seconds=Math.min(90,Math.max(30,Math.round(duration)));
    }catch{
     if(token!==revision)return;
     record.disabled=false;
