@@ -137,7 +137,19 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 
 .practice{margin-top:20px;padding:16px;border:2px solid var(--line);border-radius:18px}.practice h3{margin:0 0 6px}.practice audio{display:block;width:100%;margin:10px 0}.practice [hidden],[hidden]{display:none!important}.practice p{margin:6px 0}.practice input{width:100%;margin-top:8px}.day{font-size:.9rem;padding:8px;margin:0}.day[aria-pressed=true]{outline:2px solid #206cb1;outline-offset:2px}.days{gap:8px;flex-wrap:wrap}.download{display:inline-block;margin:8px 0}.status{min-height:1.4em}.practice details{margin-top:10px}
 #claim{display:flex;align-items:center;justify-content:center;gap:12px;min-height:78px}#claim .claim-star{width:56px;height:56px;flex:none;fill:#172e57;stroke:#172e57;stroke-width:2}#claim:disabled .claim-star{fill:#172e57}.student-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}.cumulative{margin-inline-start:auto;white-space:nowrap;background:#fff1bd;border:1px solid #f3d37a;border-radius:20px;padding:5px 10px;color:#533a00;font-weight:900}textarea{display:block;width:100%;font:inherit}dialog{max-width:min(420px,90vw)}
-#note #note-title{font-size:clamp(1.5rem,6vw,2.1rem);line-height:1.2;color:#194c84}#note-text{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+#note #note-title{font-size:clamp(1.5rem,6vw,2.1rem);line-height:1.2;color:#194c84}#note-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#answer-card{border:2px solid #cfe5f7;border-radius:18px;background:#f0f8ff;padding:14px;min-width:0;margin-top:14px}
+#answer-card h3{margin:0 0 10px;font-size:1.07rem;color:#194c84}
+#replies article+article{border-top:1px solid #cfe5f7;margin-top:10px;padding-top:10px}
+#replies p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#question-sent{padding:10px 12px;background:#e4f5e9;color:#174c2d;border-radius:10px;font-weight:800}
+@media(min-width:960px){
+ .wrap:has(#answer-card:not([hidden])){max-width:1000px}
+ #child:has(#answer-card:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,29%);column-gap:20px}
+ #child:has(#answer-card:not([hidden]))>*{grid-column:1;min-width:0}
+ #child #answer-card{grid-column:2;grid-row:2/span 8;position:sticky;top:14px;align-self:start;margin-top:0;max-height:calc(100vh - 28px);overflow:auto}
+}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -180,7 +192,8 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
       <div class="days" id="days"></div>
       <section class="practice mission-card"><h3>Missão do dia</h3><p id="mission"></p></section>
       <section class="practice"><h3>Áudio de referência</h3><p id="ref-title"></p><audio id="reference" controls preload="none"></audio></section>
-      <button class="btn sec" id="question">Tenho uma dúvida</button>
+      <div><button class="btn sec" id="question">Tenho uma dúvida</button><p id="question-sent" role="status" hidden></p></div>
+      <aside id="answer-card" aria-labelledby="answer-title" hidden><h3 id="answer-title">Minhas dúvidas e respostas</h3><div id="replies"></div></aside>
       <section class="practice"><h3>Grave seu ensaio</h3><button class="btn" id="record" type="button">Gravar áudio</button> <button class="btn sec" id="stop" type="button" hidden>Parar gravação</button><p class="status" id="status" role="status"></p><audio id="take" controls hidden></audio><a class="download" id="download" hidden>Baixar gravação</a></section>
       <button class="btn" id="claim" type="button" disabled><svg class="claim-star" aria-hidden="true" viewBox="0 0 100 100"><use href="#star"/></svg><span id="claim-label">Conquistar a estrela do dia</span></button>
     </div>
@@ -189,7 +202,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
   <footer><p><a href="painel-semana-2.html">Painel da professora</a></p></footer>
 </div>
 <dialog id="questions" aria-labelledby="question-title">
-  <form id="ask"><h3 id="question-title">Tenho uma dúvida</h3><div id="replies"></div>
+  <form id="ask"><h3 id="question-title">Tenho uma dúvida</h3>
     <label for="question-text">Sua pergunta</label>
     <textarea id="question-text" required maxlength="2000" rows="4"></textarea>
     <p id="question-status" role="status"></p><button class="btn">Enviar dúvida</button>
@@ -305,17 +318,37 @@ claim.onclick=async()=>{
 };
 const questions=document.querySelector('#questions');
 function showQuestions(){
- document.querySelector('#replies').replaceChildren(...state.duvidas.map(item=>{
-  const p=document.createElement('p');p.textContent=item.pergunta+' · '+(item.resposta||'Aguardando resposta');return p;
+ const card=document.querySelector('#answer-card');
+ const items=state.duvidas;
+ document.querySelector('#replies').replaceChildren(...items.map(item=>{
+  const entry=document.createElement('article');
+  const question=document.createElement('p');
+  const answer=document.createElement('p');
+  question.textContent='Sua pergunta: '+item.pergunta;
+  answer.textContent=item.resposta?'Tia Natália: '+item.resposta:'Aguardando resposta.';
+  entry.append(question,answer);
+  return entry;
  }));
+ card.hidden=items.length===0;
 }
-document.querySelector('#question').onclick=()=>{showQuestions();questions.showModal()};
+document.querySelector('#question').onclick=()=>{
+ document.querySelector('#question-status').textContent='';
+ questions.showModal();
+};
 document.querySelector('#ask').onsubmit=async e=>{
  e.preventDefault();
  const field=document.querySelector('#question-text'), msg=document.querySelector('#question-status'), button=e.submitter;
- button.disabled=true;msg.textContent='';
- try{state=await call('enviar_duvida',{p_pergunta:field.value.trim()});field.value='';showQuestions();msg.textContent='Dúvida enviada!'}
- catch(e){msg.textContent=e.message}finally{button.disabled=false}
+ const pergunta=field.value.trim();
+ if(!pergunta){msg.textContent='Escreva sua pergunta antes de enviar.';return}
+ button.disabled=true;msg.textContent='Enviando…';
+ try{
+  const updated=await call('enviar_duvida',{p_pergunta:pergunta});
+  state.duvidas=updated.duvidas;
+  field.value='';msg.textContent='';showQuestions();questions.close();
+  const confirmation=document.querySelector('#question-sent');
+  confirmation.hidden=false;
+  confirmation.textContent='Sua pergunta foi enviada. Aguarde a resposta até amanhã.';
+ }catch(e){msg.textContent=e.message}finally{button.disabled=false}
 };
 function showNote(note){
   if(note){
@@ -335,7 +368,7 @@ async function init(){
   if(index<0)throw Error('Aluno não disponível.');
   select.value=String(index);
   day=Math.max(0,Math.min(4,Number(state.hoje.slice(-2))-1));
-  label.textContent='';render();
+  label.textContent='';render();showQuestions();
   showNote(state.recado);
  }catch(e){label.textContent=e.message||'Não foi possível abrir o desafio.'}
 }
