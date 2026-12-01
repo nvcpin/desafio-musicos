@@ -143,12 +143,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 #replies article+article{border-top:1px solid #cfe5f7;margin-top:10px;padding-top:10px}
 #replies p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #question-sent{padding:10px 12px;background:#e4f5e9;color:#174c2d;border-radius:10px;font-weight:800}
-@media(min-width:960px){
- .wrap:has(#answer-card:not([hidden])){max-width:1000px}
- #child:has(#answer-card:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,29%);column-gap:20px}
- #child:has(#answer-card:not([hidden]))>*{grid-column:1;min-width:0}
- #child #answer-card{grid-column:2;grid-row:2/span 8;position:sticky;top:14px;align-self:start;margin-top:0;max-height:calc(100vh - 28px);overflow:auto}
-}
+
 </style>
 </head>
 <body>
