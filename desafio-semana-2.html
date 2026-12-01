@@ -188,6 +188,15 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 
   <footer><p><a href="painel-semana-2.html">Painel da professora</a></p></footer>
 </div>
+<dialog id="questions" aria-labelledby="question-title">
+  <form id="ask"><h3 id="question-title">Tenho uma dúvida</h3><div id="replies"></div>
+    <label for="question-text">Sua pergunta</label>
+    <textarea id="question-text" required maxlength="2000" rows="4"></textarea>
+    <p id="question-status" role="status"></p><button class="btn">Enviar dúvida</button>
+  </form>
+  <form method="dialog"><button class="btn sec">Fechar</button></form>
+</dialog>
+<dialog id="note" aria-labelledby="note-title"><h3 id="note-title">Recado da tia Natália</h3><p id="note-text"></p><form method="dialog"><button class="btn">Entendi</button></form></dialog>
 <script src="config.js"></script>
 <script>const students=['Elisa Pinheiro','Rebeca Cassiano','Amós de Carvalho','Salomão Christopher','Samuel Christhian','Arianny','Judah Ibrahim','Bianca Borel','Maitê Modesto','Gabriel Pereira','Victor Hemannuel','Isabela Cassiano'];
 const dates=['Seg 30/11','Ter 01/12','Qua 02/12','Qui 03/12','Sex 04/12','Sáb 05/12'];
