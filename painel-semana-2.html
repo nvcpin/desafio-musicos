@@ -1,9 +1,19 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel da professora · Semana 2</title>
-<style>body{background:#edf7ff;color:#172c4e;font:16px system-ui;margin:auto;padding:18px;max-width:760px}section,article{background:white;padding:14px;border-radius:14px;margin:12px 0}button{font:inherit;background:#ffdb69;padding:9px 12px;border:0;border-radius:8px;cursor:pointer}input,textarea{display:block;box-sizing:border-box;width:100%;margin:8px 0;font:inherit}audio{display:block;width:100%;margin:8px 0}select{display:block;width:100%;font:inherit;margin:6px 0 14px;padding:8px}#mission-status{font-weight:700}</style>
+<style>body{background:#edf7ff;color:#172c4e;font:16px system-ui;margin:auto;padding:18px;max-width:760px}section,article{background:white;padding:14px;border-radius:14px;margin:12px 0}button{font:inherit;background:#ffdb69;padding:9px 12px;border:0;border-radius:8px;cursor:pointer}input,textarea{display:block;box-sizing:border-box;width:100%;margin:8px 0;font:inherit}audio{display:block;width:100%;margin:8px 0}select{display:block;width:100%;font:inherit;margin:6px 0 14px;padding:8px}#mission-status{font-weight:700}
+.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:center;padding:8px 6px;border-bottom:1px solid #dcedfc;white-space:nowrap}tbody th,thead th:first-child,tfoot th:first-child{text-align:left}.earned{color:#8a5700;background:#fff3c5;font-size:1.07rem}.today{background:#e2f1ff}#student-details article{border:1px solid #dcedfc}#student-details article strong{display:block;margin-bottom:6px}
+</style>
 <h1>Painel da professora</h1><p id="status" role="status"></p>
 <button id="login">Entrar com Google</button>
-<main hidden><section><h2>Editar missões</h2><label for="mission-student">Aluno</label><select id="mission-student"></select><label for="mission-day">Dia</label><select id="mission-day"></select><label for="mission-edit">Texto da missão</label><textarea id="mission-edit" rows="4" maxlength="2000"></textarea><div id="mission-save"></div><p id="mission-status" role="status"></p></section><section><h2>Links individuais</h2><div id="links"></div></section><section><h2>Ensaios</h2><div id="ensaios"></div></section><section><h2>Dúvidas</h2><div id="duvidas"></div></section></main>
+<main hidden>
+<section><h2>Estrelas da Semana 2</h2><div class="table-scroll" tabindex="0" aria-label="Estrelas por aluno e por dia"><table id="stars"></table></div></section>
+<section><h2>Acompanhar aluno</h2><label for="mission-student">Selecione o aluno</label><select id="mission-student"></select></section>
+<div id="student-details" hidden>
+<section><h2>Link individual</h2><div id="links"></div></section>
+<section><h2>Editar missões</h2><label for="mission-day">Dia</label><select id="mission-day"></select><label for="mission-edit">Texto da missão</label><textarea id="mission-edit" rows="4" maxlength="2000"></textarea><div id="mission-save"></div><p id="mission-status" role="status"></p></section>
+<section><h2>Dúvidas</h2><div id="duvidas"></div></section>
+<section><h2>Ensaios</h2><div id="ensaios"></div></section>
+</div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
 <script>
 const cfg=window.DESAFIO_CONFIG, client=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
@@ -45,12 +55,12 @@ function setupMissions(data){
  const student=get('mission-student'), day=get('mission-day'), field=get('mission-edit'), msg=get('mission-status');
  const saved=new Map(data.missoes.map(m=>[m.aluno+':'+m.dia,m.texto]));
  const key=()=>student.value+':'+day.value;
- student.replaceChildren(...data.alunos.map(a=>new Option(a.nome,a.id)));
+ student.replaceChildren(new Option("Selecione um aluno…",""),...data.alunos.map(a=>new Option(a.nome,a.id)));
  day.replaceChildren(...['Terça','Quarta','Quinta','Sexta','Sábado'].map((name,i)=>new Option(name+' · 0'+(i+1)+'/12','2026-12-0'+(i+1))));
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  if([...day.options].some(option=>option.value===today))day.value=today;
  const load=()=>{field.value=saved.get(key())||'';msg.textContent=''};
- student.onchange=day.onchange=load;
+ day.onchange=load;
  get('mission-save').replaceChildren(action('Salvar missão',async()=>{
   const texto=field.value.trim(), selected=key(), p_aluno=Number(student.value), p_dia=day.value;
   if(!texto){msg.textContent='Escreva a missão antes de salvar.';return}
@@ -62,36 +72,73 @@ function setupMissions(data){
    if(selected===key())msg.textContent='✓ Missão salva!';
   }catch(e){if(selected===key())msg.textContent='Não foi possível salvar. '+e.message}
  }));
- load();
+ return load;
+}
+function renderStars(data){
+ const pupils=data.alunos.filter(a=>a.nome!=='Aluno de Teste · Semana 2');
+ const days=['Ter 01/12','Qua 02/12','Qui 03/12','Sex 04/12','Sáb 05/12'];
+ const dates=days.map((_,i)=>'2026-12-0'+(i+1));
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const earned=new Set(data.ensaios.map(e=>e.aluno+':'+e.dia));
+ const counts=dates.map(()=>0);
+ const head=element('thead',''), body=element('tbody',''), foot=element('tfoot',''), titles=element('tr','');
+ for(const [i,label] of ['Aluno',...days,'Total'].entries()){
+  const cell=element('th',label);cell.scope='col';if(dates[i-1]===today)cell.className='today';titles.append(cell);
+ }
+ head.append(titles);
+ for(const pupil of pupils){
+  const row=element('tr',''), name=element('th',pupil.nome);name.scope='row';row.append(name);
+  let total=0;
+  dates.forEach((date,i)=>{
+   const has=earned.has(pupil.id+':'+date), cell=element('td',has?'⭐':'—');
+   cell.setAttribute('aria-label',has?'Estrela conquistada':'Sem estrela');
+   if(has){cell.classList.add('earned');counts[i]++;total++}
+   if(date===today)cell.classList.add('today');row.append(cell);
+  });
+  row.append(element('td',total+'/5'));body.append(row);
+ }
+ const summary=element('tr',''), label=element('th','Bandinha');label.scope='row';
+ summary.append(label,...counts.map(count=>element('td',count+'/'+pupils.length)),element('td',String(counts.reduce((a,b)=>a+b,0))));
+ foot.append(summary);get('stars').replaceChildren(head,body,foot);
+}
+function renderStudent(data,student){
+ const input=element('input','');
+ input.value=new URL('desafio-semana-2.html#aluno='+student.token,location.href).href;
+ input.readOnly=true;input.setAttribute('aria-label','Link de '+student.nome);input.onclick=()=>input.select();
+ const copied=element('p','');copied.setAttribute('role','status');
+ get('links').replaceChildren(input,action('Copiar link',async()=>{await navigator.clipboard.writeText(input.value);copied.textContent='✓ Link copiado.'}),copied);
+ const essays=data.ensaios.filter(e=>e.aluno===student.id);
+ get('ensaios').replaceChildren(...(essays.length?essays.map(e=>{
+  const row=element('article',''), fields={p_aluno:e.aluno,p_dia:e.dia};
+  const player=element('audio','');player.controls=true;player.hidden=true;
+  row.append(element('strong',e.dia.split('-').reverse().join('/')),action('Ouvir ensaio',async()=>{
+   if(!player.src){const a=await call('ouvir',fields);player.src='data:'+a.formato+';base64,'+a.audio}
+   player.hidden=false;try{await player.play()}catch{}
+  }),player);
+  composer(row,e.recado,'Salvar recado',async p_texto=>{const result=await call('salvar_recado',{...fields,p_texto});if(result?.ok)e.recado=p_texto;return result},true);
+  return row;
+ }):[element('p','Nenhum ensaio enviado.')]));
+ const questions=data.duvidas.filter(d=>d.aluno===student.id);
+ get('duvidas').replaceChildren(...(questions.length?questions.map(d=>{
+  const row=element('article','');row.append(element('p',d.pergunta));
+  composer(row,d.resposta,'Responder',async p_texto=>{const result=await call('responder',{p_duvida:d.id,p_texto});if(result?.ok)d.resposta=p_texto;return result});return row;
+ }):[element('p','Nenhuma dúvida enviada.')]));
 }
 async function init(){
  const {data}=await client.auth.getSession();
  if(!data.session)return;
  try{
   const data=await call('listar');
-  setupMissions(data);
-  const names=Object.fromEntries(data.alunos.map(a=>[a.id,a.nome]));
-  get('links').replaceChildren(...data.alunos.map(a=>{
-   const row=element('article','');const input=element('input','');
-   input.value=new URL('desafio-semana-2.html#aluno='+a.token,location.href).href;
-   input.readOnly=true;input.setAttribute('aria-label','Link de '+a.nome);
-   row.append(element('strong',a.nome),input,action('Copiar link',async()=>{await navigator.clipboard.writeText(input.value);status.textContent='Link copiado.'}));
-   return row;
-  }));
-  get('ensaios').replaceChildren(...(data.ensaios.length?data.ensaios.map(e=>{
-   const row=element('article','');const fields={p_aluno:e.aluno,p_dia:e.dia};
-   const player=element('audio','');player.controls=true;player.hidden=true;
-   row.append(element('strong',names[e.aluno]+' · '+e.dia.split('-').reverse().join('/')),action('Ouvir ensaio',async()=>{
-    if(!player.src){const a=await call('ouvir',fields);player.src='data:'+a.formato+';base64,'+a.audio}
-    player.hidden=false;try{await player.play()}catch{}
-   }),player);
-   composer(row,e.recado,'Salvar recado',p_texto=>call('salvar_recado',{...fields,p_texto}),true);
-   return row;
-  }):[element('p','Nenhum ensaio enviado.')]));
-  get('duvidas').replaceChildren(...(data.duvidas.length?data.duvidas.map(d=>{
-   const row=element('article','');row.append(element('strong',names[d.aluno]),element('p',d.pergunta));
-   composer(row,d.resposta,'Responder',p_texto=>call('responder',{p_duvida:d.id,p_texto}));return row;
-  }):[element('p','Nenhuma dúvida enviada.')]));
+  renderStars(data);
+  const loadMission=setupMissions(data);
+  const picker=get('mission-student');
+  picker.onchange=()=>{
+   const student=data.alunos.find(a=>String(a.id)===picker.value);
+   get('student-details').hidden=!student;
+   if(!student){for(const id of ['links','ensaios','duvidas'])get(id).replaceChildren();return}
+   loadMission();
+   renderStudent(data,student);
+  };
   login.hidden=true;document.querySelector('main').hidden=false;
  }catch(e){status.textContent=e.message}
 }
