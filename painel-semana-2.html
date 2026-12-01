@@ -18,9 +18,24 @@ function action(text,run){
  button.onclick=async()=>{button.disabled=true;status.textContent='';try{await run()}catch(e){status.textContent=e.message}finally{button.disabled=false}};
  return button;
 }
-function composer(parent,initial,label,save){
+function composer(parent,initial,label,save,review=false){
  const box=element('textarea',initial||'');box.setAttribute('aria-label',label);box.maxLength=2000;
- parent.append(box,action(label,async()=>{await save(box.value);status.textContent='Salvo.'}));
+ const feedback=element('p',initial?(review?'Recado salvo.':'Resposta salva.'):'');
+ feedback.setAttribute('role','status');
+ const persist=async text=>{
+  feedback.textContent='Salvando…';
+  try{if(!text.trim())throw Error('Escreva uma mensagem antes de salvar.');
+   const result=await save(text);if(!result?.ok)throw Error('O servidor não confirmou o salvamento.');
+   box.value=text;feedback.textContent=review?'✓ Recado salvo! O aluno verá na missão do dia seguinte.':'✓ Resposta salva!';
+  }catch(e){feedback.textContent='Não foi possível salvar. '+e.message}
+ };
+ const saveButton=action(label,()=>persist(box.value));
+ parent.append(box,saveButton);
+ if(review)parent.append(action('Enviar parabéns',async()=>{
+  saveButton.disabled=true;
+  try{await persist(box.value.trim()||'Parabéns pelo seu esforço! Continue praticando.')}finally{saveButton.disabled=false}
+ }));
+ parent.append(feedback);
 }
 login.onclick=async()=>{
  const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/painel-semana-2.html'}});
@@ -46,7 +61,7 @@ async function init(){
     if(!player.src){const a=await call('ouvir',fields);player.src='data:'+a.formato+';base64,'+a.audio}
     player.hidden=false;try{await player.play()}catch{}
    }),player);
-   composer(row,e.recado,'Salvar recado',p_texto=>call('salvar_recado',{...fields,p_texto}));
+   composer(row,e.recado,'Salvar recado',p_texto=>call('salvar_recado',{...fields,p_texto}),true);
    return row;
   }):[element('p','Nenhum ensaio enviado.')]));
   get('duvidas').replaceChildren(...(data.duvidas.length?data.duvidas.map(d=>{
