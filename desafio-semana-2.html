@@ -144,7 +144,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 #replies p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #question-sent{padding:10px 12px;background:#e4f5e9;color:#174c2d;border-radius:10px;font-weight:800}
 
-</style>
+#replies .teacher-reply{margin:8px 0 4px;padding:10px 12px;background:#fff4d4;border-left:4px solid #b57a12;border-radius:8px;color:#382706}#replies .teacher-reply strong,#replies .teacher-reply span{display:block}#replies .teacher-reply strong{margin-bottom:4px}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -311,7 +311,14 @@ function showQuestions(){
   const question=document.createElement('p');
   const answer=document.createElement('p');
   question.textContent='Sua pergunta: '+item.pergunta;
-  answer.textContent=item.resposta?'Tia Natália: '+item.resposta:'Aguardando resposta.';
+  if(item.resposta){
+   answer.className='teacher-reply';
+   const author=document.createElement('strong');
+   author.textContent='Resposta da Tia Natália';
+   const message=document.createElement('span');
+   message.textContent=item.resposta;
+   answer.append(author,message);
+  }else answer.textContent='Aguardando resposta.';
   entry.append(question,answer);
   return entry;
  }));
