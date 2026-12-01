@@ -210,21 +210,6 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 const dates=['Seg 30/11','Ter 01/12','Qua 02/12','Qui 03/12','Sex 04/12','Sáb 05/12'];
 const instruments=['Teclado','Teclado','Teclado','Teclado','Violão','Violão','Guitarra','Flauta doce','Flauta doce','Bateria','Bateria','Bateria'];
 const firstWeekStars=[5, 5, 5, 5, 3, 5, 5, 5, 0, 4, 2, 5];
-const along='Toque junto com o áudio.', chords='Treine os acordes da música.', intro='Treine a introdução.', whole='Toque a música completa.', kick='Treine a introdução e a estrofe só com o bumbo.', chorus='Treine a estrofe e o coro. O chimbal entra no coro.', speed='Treine o andamento do hino com o áudio.', fills='Treine as viradas e marcações.';
-const missions=[
-[along,chords,along,chords,along,along],
-[intro,'Toque junto com o áudio e fique atenta ao pedal.','Treine a finalização.',chords,along,along],
-['Treine os acordes e a introdução com a mão direita.','Toque a introdução com a mão direita junto com o áudio.','Toque a primeira estrofe com a mão direita usando o áudio completo. Memorize a ordem e o tempo dos acordes.','Toque a música completa com a mão direita junto com o áudio. Reforce a ordem e o tempo dos acordes.',along,along],
-Array(6).fill(whole),
-[intro,'Treine as trocas de acordes da estrofe.','Treine as trocas de acordes do coro.','Treine a ponte.',whole,whole],
-['Treine as trocas de acordes no violão.',along,'Treine as trocas de acordes no violão.',along,'Treine as trocas de acordes no violão.',along],
-['Treine os acordes da introdução.','Treine os acordes da estrofe.','Treine os acordes do coro.',whole,whole,whole],
-[intro,'Treine as notas na flauta.',whole,'Reforce as notas na flauta.',intro,whole],
-[intro,intro,intro,'Reforce as notas na flauta.','Pratique devagar as notas da introdução.','Toque a introdução inteira no seu ritmo.'],
-[kick,chorus,kick,chorus,kick,chorus],
-[speed,fills,speed,fills,speed,fills],
-['Parte 1 · Ritmo 1*','Parte 2 · Ritmo 2','Parte 3 · Coro e marcações','Parte 4 · Transição do coro para a estrofe II','Parte 5 · Ponte','Parte 6 · Fechamentos a partir da ponte']];
-
 const select=document.querySelector('#sel'), child=document.querySelector('#child');
 const status=document.querySelector('#status'), ref=document.querySelector('#reference'), take=document.querySelector('#take');
 const record=document.querySelector('#record'), stop=document.querySelector('#stop'), claim=document.querySelector('#claim'), download=document.querySelector('#download');
@@ -269,7 +254,9 @@ function renderProgress(entries){
   button.type='button';button.className='btn sec day';
   button.textContent=(entries[i]?'★ ':'☆ ')+label;
   button.setAttribute('aria-pressed',String(i===day));
-  button.onclick=async()=>{day=i;render();if(state.teste){try{const next=await call('inicio',{p_dia:isoDay(i)});if(day===i)showNote(next.recado)}catch(e){status.textContent=e.message}}};
+  button.disabled=!state.teste&&isoDay(i)!==state.hoje;
+  if(button.disabled)button.setAttribute('aria-label',label+' — missão bloqueada');
+  button.onclick=async()=>{if(button.disabled)return;day=i;render();if(state.teste){try{const next=await call('inicio',{p_dia:isoDay(i)});if(day===i)showNote(next.recado)}catch(e){status.textContent=e.message}}};
   return button;
  }));
  const earned=entries.filter(Boolean).length;
@@ -283,10 +270,14 @@ async function render(){
  if(child.hidden)return;
  const i=pupil();
  document.querySelector('#who').textContent=(state.teste?state.nome:students[i])+' · '+instruments[i];
- document.querySelector('#mission').textContent=state.missoes?.[isoDay(day)] ?? missions[i][day+1];
+ const openDay=state.teste||isoDay(day)===state.hoje;
+ const mission=document.querySelector('#mission');
+ mission.textContent=openDay?(state.missoes?.[isoDay(day)]||'Missão ainda não disponível.'):'As missões abrem no dia correspondente, de 01 a 05/12.';
+ ref.closest('section').hidden=!openDay;
+ if(!openDay)ref.pause();
  const track=referenceTracks[trackByPupil[i]];
  document.querySelector('#ref-title').textContent=track.title;
- if(ref.getAttribute('src')!==track.src)ref.src=track.src;
+ if(openDay&&ref.getAttribute('src')!==track.src)ref.src=track.src;
  showTake(null);
  const entries=schedule.map((_,d)=>state.dias_concluidos.includes(isoDay(d)));
  renderProgress(entries);
