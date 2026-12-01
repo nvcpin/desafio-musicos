@@ -2,10 +2,11 @@
 <title>Painel da professora · Semana 2</title>
 <style>body{background:#edf7ff;color:#172c4e;font:16px system-ui;margin:auto;padding:18px;max-width:760px}section,article{background:white;padding:14px;border-radius:14px;margin:12px 0}button{font:inherit;background:#ffdb69;padding:9px 12px;border:0;border-radius:8px;cursor:pointer}input,textarea{display:block;box-sizing:border-box;width:100%;margin:8px 0;font:inherit}audio{display:block;width:100%;margin:8px 0}select{display:block;width:100%;font:inherit;margin:6px 0 14px;padding:8px}#mission-status{font-weight:700}
 .table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:center;padding:8px 6px;border-bottom:1px solid #dcedfc;white-space:nowrap}tbody th,thead th:first-child,tfoot th:first-child{text-align:left}.earned{color:#8a5700;background:#fff3c5;font-size:1.07rem}.today{background:#e2f1ff}#student-details article{border:1px solid #dcedfc}#student-details article strong{display:block;margin-bottom:6px}
-</style>
+ #question-alert{background:#fff4d4;border:1px solid #eac55a}#question-alert h2{margin-top:0;font-size:1.2rem}#question-alert article{margin:8px 0 0}#question-alert article p{white-space:pre-wrap;overflow-wrap:anywhere} .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>
 <h1>Painel da professora</h1><p id="status" role="status"></p>
 <button id="login">Entrar com Google</button>
 <main hidden>
+<section id="question-alert" aria-labelledby="question-alert-title" hidden><h2 id="question-alert-title">🔔 Dúvidas aguardando resposta</h2><p id="question-alert-count" role="status" class="visually-hidden"></p><div id="question-alert-items"></div></section>
 <section><h2>Estrelas da Semana 2</h2><div class="table-scroll" tabindex="0" aria-label="Estrelas por aluno e por dia"><table id="stars"></table></div></section>
 <section><h2>Acompanhar aluno</h2><label for="mission-student">Selecione o aluno</label><select id="mission-student"></select></section>
 <div id="student-details" hidden>
@@ -121,9 +122,47 @@ function renderStudent(data,student){
  const questions=data.duvidas.filter(d=>d.aluno===student.id);
  get('duvidas').replaceChildren(...(questions.length?questions.map(d=>{
   const row=element('article','');row.append(element('p',d.pergunta));
-  composer(row,d.resposta,'Responder',async p_texto=>{const result=await call('responder',{p_duvida:d.id,p_texto});if(result?.ok)d.resposta=p_texto;return result});return row;
+  composer(row,d.resposta,'Responder',async p_texto=>{const result=await call('responder',{p_duvida:d.id,p_texto});if(result?.ok){d.resposta=p_texto;clearQuestionAlert(d.id)}return result});return row;
  }):[element('p','Nenhuma dúvida enviada.')]));
 }
+function setupQuestionAlerts(data,picker){
+ const card=get('question-alert'), list=get('question-alert-items'), count=get('question-alert-count');
+ const names=new Map(data.alunos.map(a=>[a.id,a.nome]));
+ const answered=new Set();
+ let signature='', loading=false;
+ function render(){
+  const pending=data.duvidas.filter(q=>!q.resposta?.trim()&&!answered.has(q.id)&&names.has(q.aluno));
+  const next=JSON.stringify(pending.map(q=>[q.id,q.pergunta]));
+  if(next===signature)return;
+  signature=next;card.hidden=pending.length===0;
+  list.replaceChildren(...pending.map(q=>{
+   const item=element('article','');
+   const open=action('Abrir dúvidas',()=>{
+    const same=picker.value===String(q.aluno);
+    picker.value=String(q.aluno);
+    if(!same)picker.onchange();
+    else renderStudent(data,data.alunos.find(a=>a.id===q.aluno));
+    get('duvidas').scrollIntoView({block:'start'});
+    get('duvidas').querySelector('textarea')?.focus({preventScroll:true});
+   });
+   item.append(element('strong',names.get(q.aluno)),element('p',q.pergunta),open);
+   return item;
+  }));
+  count.textContent=pending.length===1?'Uma dúvida aguarda resposta.':pending.length+' dúvidas aguardam resposta.';
+ }
+ async function refresh(){
+  if(loading||document.hidden)return;
+  loading=true;
+  try{const fresh=await call('listar');data.duvidas=fresh.duvidas;render()}
+  catch{/* The last successful list remains visible until the next refresh. */}
+  finally{loading=false}
+ }
+ render();
+ setInterval(refresh,15000);
+ document.addEventListener('visibilitychange',refresh);
+ return id=>{answered.add(id);render()};
+}
+let clearQuestionAlert=()=>{};
 async function init(){
  const {data}=await client.auth.getSession();
  if(!data.session)return;
@@ -139,6 +178,7 @@ async function init(){
    loadMission();
    renderStudent(data,student);
   };
+  clearQuestionAlert=setupQuestionAlerts(data,picker);
   login.hidden=true;document.querySelector('main').hidden=false;
  }catch(e){status.textContent=e.message}
 }
