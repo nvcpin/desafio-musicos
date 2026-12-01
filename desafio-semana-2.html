@@ -283,7 +283,7 @@ async function render(){
  if(child.hidden)return;
  const i=pupil();
  document.querySelector('#who').textContent=(state.teste?state.nome:students[i])+' · '+instruments[i];
- document.querySelector('#mission').textContent=missions[i][day+1];
+ document.querySelector('#mission').textContent=state.missoes?.[isoDay(day)] ?? missions[i][day+1];
  const track=referenceTracks[trackByPupil[i]];
  document.querySelector('#ref-title').textContent=track.title;
  if(ref.getAttribute('src')!==track.src)ref.src=track.src;
