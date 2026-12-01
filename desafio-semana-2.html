@@ -137,7 +137,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 
 .practice{margin-top:20px;padding:16px;border:2px solid var(--line);border-radius:18px}.practice h3{margin:0 0 6px}.practice audio{display:block;width:100%;margin:10px 0}.practice [hidden],[hidden]{display:none!important}.practice p{margin:6px 0}.practice input{width:100%;margin-top:8px}.day{font-size:.9rem;padding:8px;margin:0}.day[aria-pressed=true]{outline:2px solid #206cb1;outline-offset:2px}.days{gap:8px;flex-wrap:wrap}.download{display:inline-block;margin:8px 0}.status{min-height:1.4em}.practice details{margin-top:10px}
 #claim{display:flex;align-items:center;justify-content:center;gap:12px;min-height:78px}#claim .claim-star{width:56px;height:56px;flex:none;fill:#172e57;stroke:#172e57;stroke-width:2}#claim:disabled .claim-star{fill:#172e57}.student-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}.cumulative{margin-inline-start:auto;white-space:nowrap;background:#fff1bd;border:1px solid #f3d37a;border-radius:20px;padding:5px 10px;color:#533a00;font-weight:900}textarea{display:block;width:100%;font:inherit}dialog{max-width:min(420px,90vw)}
-</style>
+#note #note-title{font-size:clamp(1.5rem,6vw,2.1rem);line-height:1.2;color:#194c84}#note-text{white-space:pre-wrap;overflow-wrap:anywhere}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -196,7 +196,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
   </form>
   <form method="dialog"><button class="btn sec">Fechar</button></form>
 </dialog>
-<dialog id="note" aria-labelledby="note-title"><h3 id="note-title">Recado da tia Natália</h3><p id="note-text"></p><form method="dialog"><button class="btn">Entendi</button></form></dialog>
+<dialog id="note" aria-labelledby="note-title"><h3 id="note-title">⭐ Muito bom! Seu áudio foi analisado</h3><p><strong>Parabéns pelo esforço!</strong></p><p>Recado da tia Natália</p><p id="note-text"></p><form method="dialog"><button class="btn">Entendi</button></form></dialog>
 <script src="config.js"></script>
 <script>const students=['Elisa Pinheiro','Rebeca Cassiano','Amós de Carvalho','Salomão Christopher','Samuel Christhian','Arianny','Judah Ibrahim','Bianca Borel','Maitê Modesto','Gabriel Pereira','Victor Hemannuel','Isabela Cassiano'];
 const dates=['Seg 30/11','Ter 01/12','Qua 02/12','Qui 03/12','Sex 04/12','Sáb 05/12'];
@@ -339,13 +339,20 @@ async function init(){
   showNote(state.recado);
  }catch(e){label.textContent=e.message||'Não foi possível abrir o desafio.'}
 }
+let capturing=false;
+for(const player of [ref,take])player.addEventListener('play',()=>{if(capturing)player.pause()});
 record.onclick=async()=>{
+ if(capturing)return;
+ capturing=true;
+ ref.pause();
+ take.pause();
  const token=revision;let stream;
  record.disabled=true;stop.hidden=true;claim.disabled=true;
  try{
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error();
   stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  if(token!==revision){stream.getTracks().forEach(t=>t.stop());return}
+  if(token!==revision){capturing=false;stream.getTracks().forEach(t=>t.stop());return}
+  ref.pause();take.pause();
   const recorder=new MediaRecorder(stream,{audioBitsPerSecond:64000}), chunks=[];
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   recorder.start();
@@ -359,7 +366,7 @@ record.onclick=async()=>{
   },100);
   stop.onclick=()=>{if(recorder.state==='recording')recorder.stop()};
   recorder.onstop=()=>{
-   clearInterval(timer);stream.getTracks().forEach(t=>t.stop());
+   clearInterval(timer);capturing=false;stream.getTracks().forEach(t=>t.stop());
    if(token!==revision)return;
    stop.hidden=true;record.disabled=false;
    if(performance.now()-start<30000||!chunks.length){status.textContent='Grave pelo menos 30 segundos.';return}
@@ -367,7 +374,7 @@ record.onclick=async()=>{
    claim.disabled=false;document.querySelector("#claim-label").textContent='Conquistar a estrela do dia';
    status.textContent='Ouça a gravação antes de conquistar sua estrela.';
   };
- }catch{stream?.getTracks().forEach(t=>t.stop());if(token===revision){record.disabled=false;claim.disabled=!draft;status.textContent='Para gravar, abra a página em um navegador com acesso ao microfone.'}}
+ }catch{capturing=false;stream?.getTracks().forEach(t=>t.stop());if(token===revision){record.disabled=false;claim.disabled=!draft;status.textContent='Para gravar, abra a página em um navegador com acesso ao microfone.'}}
 };
 init();
 </script>
