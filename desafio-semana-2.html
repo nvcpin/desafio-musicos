@@ -282,9 +282,11 @@ async function render(){
  const entries=schedule.map((_,d)=>state.dias_concluidos.includes(isoDay(d)));
  renderProgress(entries);
  const now=new Date().toLocaleString('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'});
- record.disabled=entries[day]||(!state.teste&&(isoDay(day)!==state.hoje||Number(now)>=22));
- document.querySelector('#claim-label').textContent=entries[day]?'Estrela conquistada!':'Conquistar a estrela do dia';
- if(state.teste)status.textContent='Modo de teste · escolha qualquer dia acima.';
+ const retake=state.regravar_dia===isoDay(day);
+ record.disabled=(entries[day]&&!retake)||(!state.teste&&(isoDay(day)!==state.hoje||Number(now)>=22));
+ document.querySelector('#claim-label').textContent=retake?'Enviar nova gravação':entries[day]?'Estrela conquistada!':'Conquistar a estrela do dia';
+ if(retake&&!record.disabled)status.textContent='Sua estrela está garantida. Grave e envie novamente: o primeiro áudio ficou incompleto.';
+ else if(state.teste)status.textContent='Modo de teste · escolha qualquer dia acima.';
  else if(isoDay(day)!==state.hoje)status.textContent='A gravação é liberada no próprio dia.';
  else if(Number(now)>=22&&!entries[day])status.textContent='O prazo de hoje terminou às 22h.';
 }
@@ -389,8 +391,10 @@ record.onclick=async()=>{
    if(token!==revision)return;
    stop.hidden=true;record.disabled=false;
    if(performance.now()-start<30000||!chunks.length){status.textContent='Grave pelo menos 30 segundos.';return}
-   draft=new Blob(chunks,{type:recorder.mimeType});seconds=Math.min(60,Math.floor((performance.now()-start)/1000));showTake(draft);
-   claim.disabled=false;document.querySelector("#claim-label").textContent='Conquistar a estrela do dia';
+   const recording=new Blob(chunks,{type:recorder.mimeType});
+   if(recording.type.startsWith('audio/mp4')&&recording.size<8000){draft=null;status.textContent='A gravação ficou incompleta. Grave novamente e mantenha a página aberta.';return}
+   draft=recording;seconds=Math.min(60,Math.floor((performance.now()-start)/1000));showTake(draft);
+   claim.disabled=false;document.querySelector("#claim-label").textContent=state.regravar_dia===isoDay(day)?'Enviar nova gravação':'Conquistar a estrela do dia';
    status.textContent='Ouça a gravação antes de conquistar sua estrela.';
   };
  }catch{capturing=false;stream?.getTracks().forEach(t=>t.stop());if(token===revision){record.disabled=false;claim.disabled=!draft;status.textContent='Para gravar, abra a página em um navegador com acesso ao microfone.'}}
