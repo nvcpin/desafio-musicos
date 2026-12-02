@@ -186,7 +186,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
       <p class="total" id="total"></p>
       <div class="days" id="days"></div>
       <section class="practice mission-card"><h3>Missão do dia</h3><p id="mission"></p></section>
-      <section class="practice"><h3>Áudio de referência</h3><select id="moises-track" hidden aria-label="Escolha o hino da sua turma"></select><p id="ref-title"></p><audio id="reference" controls preload="none"></audio></section>
+      <section class="practice"><h3>Áudio de referência</h3><p id="ref-title"></p><audio id="reference" controls preload="none"></audio></section>
       <div><button class="btn sec" id="question">Tenho uma dúvida</button><p id="question-sent" role="status" hidden></p></div>
       <aside id="answer-card" aria-labelledby="answer-title" hidden><h3 id="answer-title">Minhas dúvidas e respostas</h3><div id="replies"></div></aside>
       <section class="practice"><h3>Grave seu ensaio</h3><button class="btn" id="record" type="button">Gravar áudio</button> <button class="btn sec" id="stop" type="button" hidden>Parar gravação</button><p class="status" id="status" role="status"></p><audio id="take" controls hidden></audio><a class="download" id="download" hidden>Baixar gravação</a></section>
@@ -231,7 +231,7 @@ async function call(action='inicio',values={}){
 const pupil=()=>Number(select.value);
 const key=(i=pupil(),d=day)=>'ensaio:'+i+':'+d;
 const referenceTracks=[{"title": "Não Há Ninguém Como Jesus", "src": "hino-semana2-1.mp3"}, {"title": "Bendita Seja a Graça", "src": "hino-semana2-2.mp3?v=7d2fc160"}, {"title": "A Verdadeira Igreja", "src": "hino-semana2-3.mp3"}, {"title": "Nasci Livre", "src": "hino-semana2-4.mp3"}];
-const trackByPupil=[0,3,1,3,2,1,3,0,1,1,3,2,0];
+const trackByPupil=[0,3,1,3,2,1,3,0,1,1,3,2,1];
 const availableDay=d=>state.teste||isoDay(d)===state.hoje||state.recuperacao?.includes(isoDay(d));
 function player(el,blob,previous){
  if(previous)URL.revokeObjectURL(previous);
@@ -277,8 +277,7 @@ async function render(){
  ref.closest('section').hidden=!openDay;
  if(!openDay)ref.pause();
  let track=referenceTracks[trackByPupil[i]];
- const picker=document.querySelector('#moises-track');picker.hidden=students[i]!=='Moisés Afonso';
- if(!picker.hidden){if(!picker.options.length)referenceTracks.forEach((t,j)=>picker.add(new Option(t.title,j)));picker.onchange=()=>{const t=referenceTracks[Number(picker.value)];document.querySelector('#ref-title').textContent=t.title;ref.src=t.src};track=referenceTracks[Number(picker.value)];}
+
  document.querySelector('#ref-title').textContent=track.title;
  if(openDay&&ref.getAttribute('src')!==track.src)ref.src=track.src;
  showTake(null);
