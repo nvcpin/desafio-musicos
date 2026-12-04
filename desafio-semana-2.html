@@ -144,7 +144,8 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 #replies p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #question-sent{padding:10px 12px;background:#e4f5e9;color:#174c2d;border-radius:10px;font-weight:800}
 
-#replies .teacher-reply{margin:8px 0 4px;padding:10px 12px;background:#fff4d4;border-left:4px solid #b57a12;border-radius:8px;color:#382706}#replies .teacher-reply strong,#replies .teacher-reply span{display:block}#replies .teacher-reply strong{margin-bottom:4px}</style>
+#replies .teacher-reply{margin:8px 0 4px;padding:10px 12px;background:#fff4d4;border-left:4px solid #b57a12;border-radius:8px;color:#382706}#replies .teacher-reply strong,#replies .teacher-reply span{display:block}#replies .teacher-reply strong{margin-bottom:4px}.metro-card{background:#edf7ff;border-color:#b6daf5}.metro-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.metro-card .metro-bpm{font-size:1.6rem;font-weight:900;color:var(--blue-d);margin:0}.metro-card .metro-adjust{width:52px;min-width:52px;padding:10px;margin:0}.metro-pulse{width:14px;height:14px;border-radius:50%;background:#b8d4e9;display:inline-block;vertical-align:middle;margin-right:8px}.metro-pulse.active{background:var(--gold-d);box-shadow:0 0 0 4px #f6b81f44}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -189,7 +190,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
       <section class="practice"><h3>Áudio de referência</h3><p id="ref-title"></p><audio id="reference" controls preload="none"></audio></section>
       <div><button class="btn sec" id="question">Tenho uma dúvida</button><p id="question-sent" role="status" hidden></p></div>
       <aside id="answer-card" aria-labelledby="answer-title" hidden><h3 id="answer-title">Minhas dúvidas e respostas</h3><div id="replies"></div></aside>
-      <section class="practice"><h3>Grave seu ensaio</h3><button class="btn" id="record" type="button">Gravar áudio</button> <button class="btn sec" id="stop" type="button" hidden>Parar gravação</button><p class="status" id="status" role="status"></p><audio id="take" controls hidden></audio><a class="download" id="download" hidden>Baixar gravação</a></section>
+      <section class="practice metro-card" id="metro-section"><h3>🎵 Metrônomo</h3><p id="metro-hint"></p><div class="metro-controls"><button class="btn sec metro-adjust" type="button" id="metro-minus" aria-label="Diminuir BPM">−</button><p class="metro-bpm"><span id="metro-bpm">80</span> BPM</p><button class="btn sec metro-adjust" type="button" id="metro-plus" aria-label="Aumentar BPM">+</button></div><p><span class="metro-pulse" id="metro-pulse" aria-hidden="true"></span><span id="metro-status" role="status">Pronto para treinar</span></p><button class="btn" id="metro-toggle" type="button" aria-pressed="false">Iniciar metrônomo</button> <button class="btn sec" id="metro-reset" type="button">Restaurar BPM</button></section><section class="practice"><h3>Grave seu ensaio</h3><button class="btn" id="record" type="button">Gravar áudio</button> <button class="btn sec" id="stop" type="button" hidden>Parar gravação</button><p class="status" id="status" role="status"></p><audio id="take" controls hidden></audio><a class="download" id="download" hidden>Baixar gravação</a></section>
       <button class="btn" id="claim" type="button" disabled><svg class="claim-star" aria-hidden="true" viewBox="0 0 100 100"><use href="#star"/></svg><span id="claim-label">Conquistar a estrela do dia</span></button>
     </div>
   </section>
@@ -233,6 +234,21 @@ const key=(i=pupil(),d=day)=>'ensaio:'+i+':'+d;
 const referenceTracks=[{"title": "Não Há Ninguém Como Jesus", "src": "hino-semana2-1.mp3"}, {"title": "Bendita Seja a Graça", "src": "hino-semana2-2.mp3?v=7d2fc160"}, {"title": "A Verdadeira Igreja", "src": "hino-semana2-3.mp3"}, {"title": "Nasci Livre", "src": "hino-semana2-4.mp3"}];
 const trackByPupil=[0,3,1,3,2,1,3,0,1,1,3,2,1];
 const availableDay=d=>state.teste||isoDay(d)===state.hoje||state.recuperacao?.includes(isoDay(d));
+const metroPresets=[null,82,70,103];
+const metroSection=document.querySelector('#metro-section'),metroToggle=document.querySelector('#metro-toggle'),metroStatus=document.querySelector('#metro-status'),metroPulse=document.querySelector('#metro-pulse');
+let metroBpm=80,metroDefault=80,metroTrack=-1,metroContext=null,metroTimer=null,metroNext=0,metroPlaying=false,metroGeneration=0,metroNodes=new Set(),metroFlashes=new Set();
+function metroPaint(){document.querySelector('#metro-bpm').textContent=metroBpm;metroToggle.textContent=metroPlaying?'Parar metrônomo':'Iniciar metrônomo';metroToggle.setAttribute('aria-pressed',String(metroPlaying));}
+function metroStop(){metroGeneration++;metroPlaying=false;clearInterval(metroTimer);metroTimer=null;for(const node of metroNodes){try{node.stop()}catch{}}metroNodes.clear();for(const t of metroFlashes)clearTimeout(t);metroFlashes.clear();metroPulse.classList.remove('active');metroStatus.textContent='Pronto para treinar';metroPaint();}
+function metroFlash(delay,active){const t=setTimeout(()=>{metroFlashes.delete(t);if(metroPlaying)metroPulse.classList.toggle('active',active)},Math.max(0,delay));metroFlashes.add(t);}
+function metroSchedule(){if(!metroPlaying||!metroContext)return;const now=metroContext.currentTime;if(metroNext<now)metroNext=now+.025;while(metroNext<now+.12){const oscillator=metroContext.createOscillator(),gain=metroContext.createGain();oscillator.type='sine';oscillator.frequency.value=1000;gain.gain.setValueAtTime(.19,metroNext);gain.gain.exponentialRampToValueAtTime(.001,metroNext+.045);oscillator.connect(gain);gain.connect(metroContext.destination);metroNodes.add(oscillator);oscillator.onended=()=>{metroNodes.delete(oscillator);oscillator.disconnect();gain.disconnect()};oscillator.start(metroNext);oscillator.stop(metroNext+.05);metroFlash((metroNext-now)*1000,true);metroFlash((metroNext-now)*1000+90,false);metroNext+=60/metroBpm;}}
+async function metroStart(){if(capturing||metroSection.hidden)return;const generation=++metroGeneration;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error();metroContext=metroContext||new Audio();await metroContext.resume();if(generation!==metroGeneration||capturing||metroSection.hidden)return;metroPlaying=true;metroNext=metroContext.currentTime+.04;metroSchedule();metroTimer=setInterval(metroSchedule,25);metroStatus.textContent='Marcando o tempo';metroPaint();}catch{if(generation===metroGeneration){metroStop();metroStatus.textContent='Não foi possível reproduzir o metrônomo.'}}}
+metroToggle.onclick=()=>{if(metroPlaying){metroStop()}else metroStart()};
+function metroChange(value){const wasPlaying=metroPlaying;metroStop();metroBpm=Math.max(30,Math.min(240,value));metroPaint();if(wasPlaying)metroStart();}
+document.querySelector('#metro-minus').onclick=()=>metroChange(metroBpm-1);
+document.querySelector('#metro-plus').onclick=()=>metroChange(metroBpm+1);
+document.querySelector('#metro-reset').onclick=()=>metroChange(metroDefault);
+window.addEventListener('pagehide',metroStop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)metroStop()});
 function player(el,blob,previous){
  if(previous)URL.revokeObjectURL(previous);
  const url=blob?URL.createObjectURL(blob):'';
@@ -277,6 +293,7 @@ async function render(){
  ref.closest('section').hidden=!openDay;
  if(!openDay)ref.pause();
  let track=referenceTracks[trackByPupil[i]];
+ metroStop();metroSection.hidden=!openDay;const trackIndex=trackByPupil[i];if(metroTrack!==trackIndex){metroTrack=trackIndex;metroDefault=metroPresets[trackIndex]??80;metroBpm=metroDefault;}document.querySelector('#metro-hint').textContent=metroPresets[trackIndex]?track.title+' · andamento de referência':'Ajuste o andamento para seu treino';metroPaint();
 
  document.querySelector('#ref-title').textContent=track.title;
  if(openDay&&ref.getAttribute('src')!==track.src)ref.src=track.src;
@@ -393,6 +410,7 @@ for(const player of [ref,take])player.addEventListener('play',()=>{if(capturing)
 record.onclick=async()=>{
  if(capturing)return;
  capturing=true;
+ metroStop();
  ref.pause();
  take.pause();
  const token=revision;let stream;
@@ -401,7 +419,7 @@ record.onclick=async()=>{
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error();
   stream=await navigator.mediaDevices.getUserMedia({audio:true});
   if(token!==revision){capturing=false;stream.getTracks().forEach(t=>t.stop());return}
-  ref.pause();take.pause();
+  metroStop();ref.pause();take.pause();
   const recorder=new MediaRecorder(stream,{audioBitsPerSecond:64000}), chunks=[];
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   recorder.start();
