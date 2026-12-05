@@ -305,11 +305,11 @@ async function render(){
  const entries=schedule.map((_,d)=>state.dias_concluidos.includes(isoDay(d)));
  renderProgress(entries);
  const now=new Date().toLocaleString('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'});
- record.disabled=entries[day]||(!state.teste&&(!availableDay(day)||Number(now)>=22));
+ record.disabled=entries[day]||(!state.teste&&(!availableDay(day)||(Number(now)>=22&&!state.recuperacao?.includes(isoDay(day)))));
  document.querySelector('#claim-label').textContent=entries[day]?'Estrela conquistada!':'Conquistar a estrela do dia';
  if(state.teste)status.textContent='Modo de teste · escolha qualquer dia acima.';
  else if(!availableDay(day))status.textContent='A gravação é liberada no próprio dia.';
- else if(Number(now)>=22&&!entries[day])status.textContent='O prazo de hoje terminou às 22h.';
+ else if(Number(now)>=22&&!state.recuperacao?.includes(isoDay(day))&&!entries[day])status.textContent='O prazo de hoje terminou às 22h.';
 }
 const isoDay=i=>'2026-12-0'+(i+1);
 students.forEach((name,i)=>select.add(new Option(name,i)));
