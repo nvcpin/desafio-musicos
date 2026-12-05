@@ -306,6 +306,7 @@ async function render(){
  renderProgress(entries);
  const now=new Date().toLocaleString('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'});
  record.disabled=entries[day]||(!state.teste&&(!availableDay(day)||(Number(now)>=22&&!state.recuperacao?.includes(isoDay(day)))));
+ if(state.audio_opcional&&!record.disabled){claim.disabled=false;status.textContent='Você pode conquistar sua estrela sem gravar áudio.';}
  document.querySelector('#claim-label').textContent=entries[day]?'Estrela conquistada!':'Conquistar a estrela do dia';
  if(state.teste)status.textContent='Modo de teste · escolha qualquer dia acima.';
  else if(!availableDay(day))status.textContent='A gravação é liberada no próprio dia.';
@@ -314,14 +315,14 @@ async function render(){
 const isoDay=i=>'2026-12-0'+(i+1);
 students.forEach((name,i)=>select.add(new Option(name,i)));
 claim.onclick=async()=>{
- if(!draft||claim.disabled)return;
+ if((!draft&&!state.audio_opcional)||claim.disabled||capturing)return;
  const token=revision, audio=draft, selectedDay=isoDay(day);
  claim.disabled=true;record.disabled=true;
  try{
-  const reader=new FileReader();
-  const data=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(audio)});
-  state=await call('enviar_ensaio',{p_dia:selectedDay,p_audio:data,p_formato:audio.type.split(';')[0],p_segundos:seconds});
-  if(token===revision){render();status.textContent='Ensaio enviado e estrela conquistada!'}
+  let payload={p_dia:selectedDay};
+  if(audio){const reader=new FileReader();const data=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(audio)});payload={...payload,p_audio:data,p_formato:audio.type.split(';')[0],p_segundos:seconds};}
+  state=await call('enviar_ensaio',payload);
+  if(token===revision){render();status.textContent=audio?'Ensaio enviado e estrela conquistada!':'Estrela conquistada!'}
   else render();
  }catch(e){if(token===revision){claim.disabled=false;record.disabled=false;status.textContent=e.message||'Não foi possível enviar. Tente novamente.'}}
 };
