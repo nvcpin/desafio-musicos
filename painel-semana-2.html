@@ -112,7 +112,7 @@ function renderStudent(data,student){
  get('ensaios').replaceChildren(...(essays.length?essays.map(e=>{
   const row=element('article',''), fields={p_aluno:e.aluno,p_dia:e.dia};
   const player=element('audio','');player.controls=true;player.hidden=true;
-  row.append(element('strong',e.dia.split('-').reverse().join('/')),action('Ouvir ensaio',async()=>{
+  row.append(element('strong',e.dia.split('-').reverse().join('/')));if(e.segundos==null){row.append(element('p','Estrela registrada sem áudio.'))}else row.append(action('Ouvir ensaio',async()=>{
    if(!player.src){const a=await call('ouvir',fields);player.src='data:'+a.formato+';base64,'+a.audio}
    player.hidden=false;try{await player.play()}catch{}
   }),player);
