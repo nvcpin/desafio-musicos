@@ -146,6 +146,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 
 #replies .teacher-reply{margin:8px 0 4px;padding:10px 12px;background:#fff4d4;border-left:4px solid #b57a12;border-radius:8px;color:#382706}#replies .teacher-reply strong,#replies .teacher-reply span{display:block}#replies .teacher-reply strong{margin-bottom:4px}.metro-card{background:#edf7ff;border-color:#b6daf5}.metro-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.metro-card .metro-bpm{font-size:1.6rem;font-weight:900;color:var(--blue-d);margin:0}.metro-card .metro-adjust{width:52px;min-width:52px;padding:10px;margin:0}.metro-pulse{width:14px;height:14px;border-radius:50%;background:#b8d4e9;display:inline-block;vertical-align:middle;margin-right:8px}.metro-pulse.active{background:var(--gold-d);box-shadow:0 0 0 4px #f6b81f44}
 .final-notice{padding:12px 15px;border:1px solid #f0d38b;border-radius:16px;background:#fff8e1;margin:12px 0;color:#533a00}.final-notice p{margin:4px 0}.final-congrats{border:2px solid #f6b81f;background:#fff5cb;border-radius:18px;padding:18px;text-align:center;margin:12px 0}.final-star{position:fixed;z-index:9999;left:50%;top:45%;pointer-events:none;font-size:30px;color:#f6b81f;text-shadow:0 2px 3px #ba8000;animation:final-burst 1.8s ease-out forwards}@keyframes final-burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}75%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.75);opacity:0}}@media(prefers-reduced-motion:reduce){.final-star{display:none}}
+#final-popup{background:#fff5cb;border:3px solid #f6b81f;overflow:visible;width:min(88vw,420px);box-sizing:border-box}#final-popup h3{color:#805600}#final-popup .final-star{z-index:10}#final-popup p{font-size:1.1rem;line-height:1.5}#final-popup .final-trophy{font-size:54px;line-height:1.2}
 </style>
 </head>
 <body>
@@ -198,7 +199,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 
   <footer><p><a href="painel-semana-2.html">Painel da professora</a></p></footer>
 </div>
-<dialog id="questions" aria-labelledby="question-title">
+<dialog id="final-popup" aria-labelledby="final-popup-title"><div class="final-trophy" aria-hidden="true">🌟</div><h3 id="final-popup-title">Parabéns, pequeno músico!</h3><p><strong>Você conquistou as 10 estrelas!</strong></p><p>Que alegria ver sua dedicação. Amanhã vamos louvar a Deus com nossos instrumentos! 🎶</p><form method="dialog"><button class="btn">Que alegria!</button></form></dialog><dialog id="questions" aria-labelledby="question-title">
   <form id="ask"><h3 id="question-title">Tenho uma dúvida</h3>
     <label for="question-text">Sua pergunta</label>
     <textarea id="question-text" required maxlength="2000" rows="4"></textarea>
@@ -286,9 +287,9 @@ function finalBanner(animate=false){
  const notice=document.querySelector('#final-notice'), box=document.querySelector('#final-congrats');
  notice.hidden=state.hoje!=='2026-12-05';
  const complete=state.total>=10, finished=state.dias_concluidos.includes('2026-12-05');
- box.hidden=!(complete||finished);
+ box.hidden=complete||!finished;
  box.textContent=complete?'🌟 Parabéns, pequeno músico! Você conquistou as 10 estrelas! Que alegria ver sua dedicação. Amanhã vamos louvar a Deus com nossos instrumentos! 🎶':finished?'🎉 Parabéns pelo seu esforço e dedicação! Você concluiu a última missão. Amanhã vamos louvar a Deus com nossos instrumentos! 🎶':'';
- if(complete&&animate&&!finalCelebrated){finalCelebrated=true;if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<48;i++){const el=document.createElement('span');el.className='final-star';el.setAttribute('aria-hidden','true');el.textContent='★';const a=i/48*Math.PI*2,r=90+Math.random()*260;el.style.setProperty('--dx',Math.cos(a)*r+'px');el.style.setProperty('--dy',Math.sin(a)*r+'px');el.style.setProperty('--rot',(Math.random()*540-270)+'deg');el.style.fontSize=(18+Math.random()*24)+'px';document.body.append(el);setTimeout(()=>el.remove(),1900)}}}
+ if(complete&&animate&&!finalCelebrated){const note=document.querySelector('#note');if(note.open){note.addEventListener('close',()=>finalBanner(true),{once:true});return;}finalCelebrated=true;const popup=document.querySelector('#final-popup');if(!popup.open)popup.showModal();if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<48;i++){const el=document.createElement('span');el.className='final-star';el.setAttribute('aria-hidden','true');el.textContent='★';const a=i/48*Math.PI*2,r=90+Math.random()*260;el.style.setProperty('--dx',Math.cos(a)*r+'px');el.style.setProperty('--dy',Math.sin(a)*r+'px');el.style.setProperty('--rot',(Math.random()*540-270)+'deg');el.style.fontSize=(18+Math.random()*24)+'px';popup.append(el);setTimeout(()=>el.remove(),1900)}}}
 }
 async function render(){
  const token=++revision;
