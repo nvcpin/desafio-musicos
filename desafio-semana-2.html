@@ -145,6 +145,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
 #question-sent{padding:10px 12px;background:#e4f5e9;color:#174c2d;border-radius:10px;font-weight:800}
 
 #replies .teacher-reply{margin:8px 0 4px;padding:10px 12px;background:#fff4d4;border-left:4px solid #b57a12;border-radius:8px;color:#382706}#replies .teacher-reply strong,#replies .teacher-reply span{display:block}#replies .teacher-reply strong{margin-bottom:4px}.metro-card{background:#edf7ff;border-color:#b6daf5}.metro-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.metro-card .metro-bpm{font-size:1.6rem;font-weight:900;color:var(--blue-d);margin:0}.metro-card .metro-adjust{width:52px;min-width:52px;padding:10px;margin:0}.metro-pulse{width:14px;height:14px;border-radius:50%;background:#b8d4e9;display:inline-block;vertical-align:middle;margin-right:8px}.metro-pulse.active{background:var(--gold-d);box-shadow:0 0 0 4px #f6b81f44}
+.final-notice{padding:12px 15px;border:1px solid #f0d38b;border-radius:16px;background:#fff8e1;margin:12px 0;color:#533a00}.final-notice p{margin:4px 0}.final-congrats{border:2px solid #f6b81f;background:#fff5cb;border-radius:18px;padding:18px;text-align:center;margin:12px 0}.final-star{position:fixed;z-index:9999;left:50%;top:45%;pointer-events:none;font-size:30px;color:#f6b81f;text-shadow:0 2px 3px #ba8000;animation:final-burst 1.8s ease-out forwards}@keyframes final-burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}75%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.75);opacity:0}}@media(prefers-reduced-motion:reduce){.final-star{display:none}}
 </style>
 </head>
 <body>
@@ -186,7 +187,7 @@ ul.names li{background:#fff;border:2px solid var(--line);border-radius:12px;padd
       <div class="student-heading"><p class="who" id="who"></p><span id="cumulative" class="cumulative" role="status"></span></div>
       <p class="total" id="total"></p>
       <div class="days" id="days"></div>
-      <section class="practice mission-card"><h3>Missão do dia</h3><p id="mission"></p><img id="mission-rebeca-friday" hidden alt="Teclado com as notas Dó sustenido, Fá e Sol sustenido destacadas" style="width:100%;max-width:450px;height:auto;border-radius:12px;display:block;margin:12px auto 0"></section>
+      <div class="final-notice" id="final-notice" hidden><p><strong>🎵 Bons estudos, pequeno músico!</strong></p><p>Hoje é nosso último dia de desafio. Amanhã é a apresentação!</p><p><strong>Domingo, 06/12, às 9h.</strong> Não se esqueça de levar suas cifras e seu instrumento, se for necessário.</p></div><div class="final-congrats" id="final-congrats" hidden role="status"></div><section class="practice mission-card"><h3>Missão do dia</h3><p id="mission"></p><img id="mission-rebeca-friday" hidden alt="Teclado com as notas Dó sustenido, Fá e Sol sustenido destacadas" style="width:100%;max-width:450px;height:auto;border-radius:12px;display:block;margin:12px auto 0"></section>
       <section class="practice"><h3>Áudio de referência</h3><p id="ref-title"></p><audio id="reference" controls preload="none"></audio></section>
       <div><button class="btn sec" id="question">Tenho uma dúvida</button><p id="question-sent" role="status" hidden></p></div>
       <aside id="answer-card" aria-labelledby="answer-title" hidden><h3 id="answer-title">Minhas dúvidas e respostas</h3><div id="replies"></div></aside>
@@ -280,12 +281,22 @@ function renderProgress(entries){
  document.querySelector('#total').textContent=earned+' de 5 estrelas nesta semana';
  document.querySelector('#cumulative').textContent='⭐ '+(state.total)+'/10 estrelas';
 }
+let finalCelebrated=false;
+function finalBanner(animate=false){
+ const notice=document.querySelector('#final-notice'), box=document.querySelector('#final-congrats');
+ notice.hidden=state.hoje!=='2026-12-05';
+ const complete=state.total>=10, finished=state.dias_concluidos.includes('2026-12-05');
+ box.hidden=!(complete||finished);
+ box.textContent=complete?'🌟 Parabéns, pequeno músico! Você conquistou as 10 estrelas! Que alegria ver sua dedicação. Amanhã vamos louvar a Deus com nossos instrumentos! 🎶':finished?'🎉 Parabéns pelo seu esforço e dedicação! Você concluiu a última missão. Amanhã vamos louvar a Deus com nossos instrumentos! 🎶':'';
+ if(complete&&animate&&!finalCelebrated){finalCelebrated=true;if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<48;i++){const el=document.createElement('span');el.className='final-star';el.setAttribute('aria-hidden','true');el.textContent='★';const a=i/48*Math.PI*2,r=90+Math.random()*260;el.style.setProperty('--dx',Math.cos(a)*r+'px');el.style.setProperty('--dy',Math.sin(a)*r+'px');el.style.setProperty('--rot',(Math.random()*540-270)+'deg');el.style.fontSize=(18+Math.random()*24)+'px';document.body.append(el);setTimeout(()=>el.remove(),1900)}}}
+}
 async function render(){
  const token=++revision;
  draft=null;claim.disabled=true;record.disabled=true;status.textContent='';
  child.hidden=select.value==='';
  if(child.hidden)return;
  const i=pupil();
+ finalBanner();
  document.querySelector('#who').textContent=(state.teste?state.nome:students[i])+' · '+instruments[i];
  const openDay=availableDay(day);
  const mission=document.querySelector('#mission');
@@ -321,9 +332,11 @@ claim.onclick=async()=>{
  try{
   let payload={p_dia:selectedDay};
   if(audio){const reader=new FileReader();const data=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(audio)});payload={...payload,p_audio:data,p_formato:audio.type.split(';')[0],p_segundos:seconds};}
+  const previousTotal=state.total;
   state=await call('enviar_ensaio',payload);
   if(token===revision){render();status.textContent=audio?'Ensaio enviado e estrela conquistada!':'Estrela conquistada!'}
   else render();
+  if(previousTotal<10&&state.total>=10)finalBanner(true);
  }catch(e){if(token===revision){claim.disabled=false;record.disabled=false;status.textContent=e.message||'Não foi possível enviar. Tente novamente.'}}
 };
 const questions=document.querySelector('#questions');
@@ -387,6 +400,7 @@ async function init(){
   day=Math.max(0,Math.min(4,Number(state.hoje.slice(-2))-1));
   label.textContent='';render();showQuestions();
   showNote(state.recado);
+  if(state.total>=10)finalBanner(true);
  }catch(e){label.textContent=e.message||'Não foi possível abrir o desafio.'}
 }
 async function recordedDuration(blob){
